@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'">
+<meta name="theme-color" content="#0f2a3f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>متابعتي اليومية</title>
+<style>
+  body{margin:0;font-family:system-ui,sans-serif;background:#0f2a3f;color:#eef4f8}
+  main{max-width:520px;margin:auto;padding:16px}
+  h1{font-size:1.3rem} h2{font-size:1.05rem;margin-top:24px}
+  input,button{font-size:1rem;padding:12px;border-radius:8px;border:0;width:100%;box-sizing:border-box;margin-top:8px}
+  button{background:#4ade80;color:#06230f;font-weight:700}
+  .card{background:#1b3d57;border-radius:10px;padding:12px;margin-top:8px}
+  .muted{color:#a9c0d0;font-size:.85rem} .buy{border-inline-start:5px solid #60a5fa}
+  .exit{border-inline-start:5px solid #fb923c} .wait{border-inline-start:5px solid #94a3b8}
+  #err{color:#fca5a5}
+</style>
+</head>
+<body>
+<main>
+  <h1>متابعتي اليومية</h1>
+  <form id="login">
+    <input type="text" name="username" autocomplete="username" value="daily" hidden>
+    <input type="password" id="pw" autocomplete="current-password" placeholder="كلمة مرور التطبيق" required>
+    <button>فتح</button>
+  </form>
+  <p id="err" role="alert"></p>
+  <div id="view"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+let password = "";
+
+async function decrypt(blob, pw) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey(
+    {name: "PBKDF2", hash: "SHA-256", salt: bytes(blob.salt), iterations: blob.iterations},
+    base, {name: "AES-GCM", length: 256}, false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt({name: "AES-GCM", iv: bytes(blob.iv)}, key, bytes(blob.data));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+function add(parent, tag, text, cls) {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;   // نص فقط، لا HTML
+  if (cls) el.className = cls;
+  parent.appendChild(el);
+  return el;
+}
+
+function render(d) {
+  const v = $("view"); v.textContent = "";
+  add(v, "p", `بيانات جلسة ${d.date} | آخر نشر ${d.published}`, "muted");
+  add(v, "h2", `قائمة الانتظار (${d.watch.date})`);
+  for (const line of d.watch.lines) {
+    const cls = line.includes("| شراء") ? "buy" : /\| (خروج|إلغاء)/.test(line) ? "exit" : "wait";
+    add(v, "div", line, "card " + cls);
+  }
+  add(v, "h2", `أفضل المرشحين (اجتاز ${d.passed} من ${d.scanned})`);
+  if (!d.top.length) add(v, "div", "لا يوجد مرشحون اليوم.", "card");
+  d.top.forEach((s, i) => {
+    const c = add(v, "div", undefined, "card");
+    add(c, "strong", `${i + 1}) ${s.symbol} | درجة ${s.score}`);
+    add(c, "div", s.name, "muted");
+    add(c, "div", `إغلاق ${s.close} | وقف ${s.stop} | هدف ${s.target}`);
+  });
+  add(v, "p", "هذا تحليل تعليمي وليس توصية استثمارية. البيانات يومية وليست لحظية.", "muted");
+  const b = add(v, "button", "تحديث"); b.onclick = load;
+}
+
+async function load() {
+  $("err").textContent = "";
+  let blob;
+  try {
+    const r = await fetch("data.json?t=" + Date.now(), {cache: "no-store"});
+    if (!r.ok) throw new Error();
+    blob = await r.json();
+  } catch { $("err").textContent = "لا توجد بيانات منشورة بعد، أو لا يوجد اتصال."; return; }
+  try {
+    render(await decrypt(blob, password));
+    $("login").hidden = true;
+  } catch { $("err").textContent = "كلمة المرور غير صحيحة."; }
+}
+
+$("login").onsubmit = e => { e.preventDefault(); password = $("pw").value.trim(); load(); };
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
