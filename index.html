@@ -56,8 +56,20 @@ function add(parent, tag, text, cls) {
 
 function money(n) { return n.toLocaleString("en-US", {maximumFractionDigits: 2}); }
 
+function renderSignal(v, sig) {
+  if (!sig) return;
+  add(v, "h2", `إشارة شراء جديدة (${sig.date})`);
+  if (!sig.rows.length) add(v, "div", "لا توجد إشارة شراء جديدة. الانتظار قرار.", "card wait");
+  for (const r of sig.rows) {
+    const c = add(v, "div", undefined, "card " + (r.status === "تحقق" ? "exit" : "buy"));
+    add(c, "strong", `${r.symbol} | ${r.status}`);
+    add(c, "div", `الإغلاق ${r.price} | الوقف ${r.stop} | الهدف مفتوح`);
+    if (r.notes) add(c, "div", "⚠️ " + r.notes, "muted");
+  }
+}
+
 function renderBuy(v, buy) {
-  add(v, "h2", "أسهم «شراء» و«تحقق»" + (buy ? ` (${buy.date})` : ""));
+  add(v, "h2", "أسهم ما زالت بحالة شراء" + (buy ? ` (${buy.date})` : ""));
   if (!buy) { add(v, "div", "بانتظار أول تقرير.", "card wait"); return; }
   if (!buy.rows.length) add(v, "div", "لا توجد أسهم تحقق شرط الشراء في هذه الجلسة.", "card wait");
   for (const r of buy.rows) {
@@ -65,7 +77,9 @@ function renderBuy(v, buy) {
     add(c, "strong", `${r.symbol} | ${r.status || "شراء"} | درجة ${r.score}`);
     add(c, "div", `السعر ${r.price} | الأسهم ${money(r.shares)} | المبلغ ${money(r.shares * r.price)}`);
     add(c, "div", `الوقف ${r.stop} | الخسارة ${money(r.shares * (r.price - r.stop))}`);
-    add(c, "div", `الهدف ${r.target} | الربح ${money(r.shares * (r.target - r.price))}`);
+    add(c, "div", typeof r.target === "number"
+      ? `الهدف ${r.target} | الربح ${money(r.shares * (r.target - r.price))}`
+      : "الهدف مفتوح: ارفع الوقف مع صعود السعر");
     if (r.notes) add(c, "div", "⚠️ " + r.notes, "muted");
   }
   const b = add(v, "button", "تنزيل ملف Excel");
@@ -82,6 +96,7 @@ function renderBuy(v, buy) {
 function render(d) {
   const v = $("view"); v.textContent = "";
   add(v, "p", `بيانات جلسة ${d.date} | آخر نشر ${d.published}`, "muted");
+  renderSignal(v, d.signal);
   renderBuy(v, d.buy);
   add(v, "h2", `قائمة الانتظار (${d.watch.date})`);
   for (const line of d.watch.lines) {
