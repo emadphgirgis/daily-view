@@ -57,12 +57,12 @@ function add(parent, tag, text, cls) {
 function money(n) { return n.toLocaleString("en-US", {maximumFractionDigits: 2}); }
 
 function renderBuy(v, buy) {
-  add(v, "h2", "أسهم «شراء»" + (buy ? ` (${buy.date})` : ""));
+  add(v, "h2", "أسهم «شراء» و«تحقق»" + (buy ? ` (${buy.date})` : ""));
   if (!buy) { add(v, "div", "بانتظار أول تقرير.", "card wait"); return; }
   if (!buy.rows.length) add(v, "div", "لا توجد أسهم تحقق شرط الشراء في هذه الجلسة.", "card wait");
   for (const r of buy.rows) {
-    const c = add(v, "div", undefined, "card buy");
-    add(c, "strong", `${r.symbol} | شراء | درجة ${r.score}`);
+    const c = add(v, "div", undefined, "card " + (r.status === "تحقق" ? "exit" : "buy"));
+    add(c, "strong", `${r.symbol} | ${r.status || "شراء"} | درجة ${r.score}`);
     add(c, "div", `السعر ${r.price} | الأسهم ${money(r.shares)} | المبلغ ${money(r.shares * r.price)}`);
     add(c, "div", `الوقف ${r.stop} | الخسارة ${money(r.shares * (r.price - r.stop))}`);
     add(c, "div", `الهدف ${r.target} | الربح ${money(r.shares * (r.target - r.price))}`);
