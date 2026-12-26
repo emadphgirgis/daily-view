@@ -63,6 +63,7 @@ function renderBuy(v, buy) {
   for (const r of buy.rows) {
     const c = add(v, "div", undefined, "card " + (r.status === "تحقق" ? "exit" : "buy"));
     add(c, "strong", `${r.symbol}${r.new ? " (جديد)" : ""} | ${r.status || "شراء"} | درجة ${r.score}`);
+    if (r.filter) add(c, "div", `خط الفلتر: ${r.filter}`);
     add(c, "div", `السعر ${r.price} | الأسهم ${money(r.shares)} | المبلغ ${money(r.shares * r.price)}`);
     add(c, "div", `الوقف ${r.stop} | الخسارة ${money(r.shares * (r.price - r.stop))}`);
     add(c, "div", typeof r.target === "number"
