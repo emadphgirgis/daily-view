@@ -65,7 +65,9 @@ function renderBuy(v, buy) {
     add(c, "strong", `${r.symbol} | ${r.status || "شراء"} | درجة ${r.score}`);
     add(c, "div", `السعر ${r.price} | الأسهم ${money(r.shares)} | المبلغ ${money(r.shares * r.price)}`);
     add(c, "div", `الوقف ${r.stop} | الخسارة ${money(r.shares * (r.price - r.stop))}`);
-    add(c, "div", `الهدف ${r.target} | الربح ${money(r.shares * (r.target - r.price))}`);
+    add(c, "div", typeof r.target === "number"
+      ? `الهدف ${r.target} | الربح ${money(r.shares * (r.target - r.price))}`
+      : "الهدف مفتوح: ارفع الوقف مع صعود السعر");
     if (r.notes) add(c, "div", "⚠️ " + r.notes, "muted");
   }
   const b = add(v, "button", "تنزيل ملف Excel");
