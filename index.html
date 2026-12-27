@@ -18,6 +18,13 @@
   .card{background:#1b3d57;border-radius:10px;padding:12px;margin-top:8px}
   .muted{color:#a9c0d0;font-size:.85rem} .buy{border-inline-start:5px solid #60a5fa}
   .exit{border-inline-start:5px solid #fb923c} .wait{border-inline-start:5px solid #94a3b8}
+  .sheet{overflow-x:auto;background:#fff;border-radius:8px;margin-top:8px}
+  table{border-collapse:collapse;color:#000;font-size:.85rem;text-align:center;direction:rtl}
+  th{background:#ddebf7;padding:8px 6px;min-width:64px;vertical-align:middle}
+  td{border:1px solid #bfbfbf;padding:8px 6px;white-space:nowrap}
+  th:first-child,td:first-child{position:sticky;right:0;font-weight:700}
+  td:first-child{background:#fff} .in{color:#00f}
+  td.notes{white-space:normal;min-width:180px;text-align:right}
   #err{color:#fca5a5}
 </style>
 </head>
@@ -55,21 +62,36 @@ function add(parent, tag, text, cls) {
 }
 
 function money(n) { return n.toLocaleString("en-US", {maximumFractionDigits: 2}); }
+function price(n) { return n.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 3}); }
+
+// نفس أعمدة ملف Excel وترتيبها
+const HEADERS = ["الرمز", "الدرجة", "الحالة", "خط الفلتر", "السعر", "عدد الأسهم المقترح", "السعر * عدد الأسهم",
+  "وقف الخسارة المقترح", "قيمة الخسارة عند الوقف", "الهدف الأول المقترح", "الربح عند الهدف الأول",
+  "ملاحظات تجعل الشراء خطر"];
+const BLUE = [1, 4, 7, 9];
+
+function cells(r) {
+  const goal = typeof r.target === "number";
+  return [r.symbol + (r.new ? " (جديد)" : ""), r.score.toFixed(1), r.status || "شراء", r.filter || "-",
+    price(r.price), r.shares.toLocaleString("en-US"), money(r.shares * r.price), price(r.stop),
+    money(r.shares * (r.price - r.stop)), goal ? price(r.target) : "مفتوح",
+    goal ? money(r.shares * (r.target - r.price)) : "مفتوح", r.notes || ""];
+}
 
 function renderBuy(v, buy) {
   add(v, "h2", "أسهم بحالة «شراء»" + (buy ? ` (${buy.date})` : ""));
   if (!buy) { add(v, "div", "بانتظار أول تقرير.", "card wait"); return; }
   if (!buy.rows.length) add(v, "div", "لا توجد أسهم تحقق شرط الشراء في هذه الجلسة.", "card wait");
-  for (const r of buy.rows) {
-    const c = add(v, "div", undefined, "card " + (r.status === "تحقق" ? "exit" : "buy"));
-    add(c, "strong", `${r.symbol}${r.new ? " (جديد)" : ""} | ${r.status || "شراء"} | درجة ${r.score}`);
-    if (r.filter) add(c, "div", `خط الفلتر: ${r.filter}`);
-    add(c, "div", `السعر ${r.price} | الأسهم ${money(r.shares)} | المبلغ ${money(r.shares * r.price)}`);
-    add(c, "div", `الوقف ${r.stop} | الخسارة ${money(r.shares * (r.price - r.stop))}`);
-    add(c, "div", typeof r.target === "number"
-      ? `الهدف ${r.target} | الربح ${money(r.shares * (r.target - r.price))}`
-      : "الهدف مفتوح: ارفع الوقف مع صعود السعر");
-    if (r.notes) add(c, "div", "⚠️ " + r.notes, "muted");
+  else {
+    add(v, "p", "اسحب الجدول يميناً ويساراً لرؤية كل الخانات.", "muted");
+    const t = add(add(v, "div", undefined, "sheet"), "table");
+    const head = add(t, "tr");
+    for (const h of HEADERS) add(head, "th", h);
+    for (const r of buy.rows) {
+      const tr = add(t, "tr");
+      cells(r).forEach((x, i) => add(tr, "td", x, i === 11 ? "notes" : BLUE.includes(i) ? "in" : ""));
+    }
+    add(v, "p", "الهدف الأول مرجعي. ارفع الوقف مع صعود السعر ولا تنزله.", "muted");
   }
   const b = add(v, "button", "تنزيل ملف Excel");
   b.onclick = () => {
