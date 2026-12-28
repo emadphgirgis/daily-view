@@ -65,14 +65,14 @@ function money(n) { return n.toLocaleString("en-US", {maximumFractionDigits: 2})
 function price(n) { return n.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 3}); }
 
 // نفس أعمدة ملف Excel وترتيبها
-const HEADERS = ["الرمز", "الدرجة", "الحالة", "خط الفلتر", "السعر", "عدد الأسهم المقترح", "السعر * عدد الأسهم",
+const HEADERS = ["الرمز", "الدرجة", "الحالة", "تنبيه سريع", "تأكيد", "السعر", "عدد الأسهم المقترح", "السعر * عدد الأسهم",
   "وقف الخسارة المقترح", "قيمة الخسارة عند الوقف", "الهدف الأول المقترح", "الربح عند الهدف الأول",
   "ملاحظات تجعل الشراء خطر"];
 const BLUE = [1, 4, 7, 9];
 
 function cells(r) {
   const goal = typeof r.target === "number";
-  return [r.symbol + (r.new ? " (جديد)" : ""), r.score.toFixed(1), r.status || "شراء", r.filter || "-",
+  return [r.symbol + (r.new ? " (جديد)" : ""), r.score.toFixed(1), r.status || "شراء", r.fast || "-", r.filter || "-",
     price(r.price), r.shares.toLocaleString("en-US"), money(r.shares * r.price), price(r.stop),
     money(r.shares * (r.price - r.stop)), goal ? price(r.target) : "مفتوح",
     goal ? money(r.shares * (r.target - r.price)) : "مفتوح", r.notes || ""];
